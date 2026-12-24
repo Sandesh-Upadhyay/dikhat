@@ -6,7 +6,7 @@ function StageButton(props: ComponentProps<"button">) {
   return (
     <button
       type="button"
-      className="min-h-11 rounded-xl border-2 border-blush/40 px-3.5 py-1.5 text-[15px] leading-tight font-bold text-blush focus-visible:outline-blush aria-pressed:bg-blush aria-pressed:text-[#3b0718]"
+      className="min-h-11 rounded-xl border-2 border-blush/40 px-3.5 py-1.5 text-[15px] leading-tight font-bold text-blush focus-visible:outline-blush disabled:opacity-45 aria-pressed:bg-blush aria-pressed:text-[#3b0718]"
       {...props}
     />
   );
@@ -17,6 +17,7 @@ interface StageProps {
   caption: string;
   dimmed: boolean;
   musicOn: boolean;
+  canPlayMusic: boolean;
   onReplay: () => void;
   onToggleMusic: () => void;
   onResize: () => void;
@@ -27,6 +28,7 @@ export function Stage({
   caption,
   dimmed,
   musicOn,
+  canPlayMusic,
   onReplay,
   onToggleMusic,
   onResize,
@@ -71,7 +73,7 @@ export function Stage({
       </p>
       <div className="flex gap-2">
         <StageButton onClick={onReplay}>Play again</StageButton>
-        <StageButton aria-pressed={musicOn} onClick={onToggleMusic}>
+        <StageButton aria-pressed={musicOn} disabled={!canPlayMusic} onClick={onToggleMusic}>
           Music
         </StageButton>
         <StageButton aria-pressed={big} onClick={() => setBig(!big)}>

@@ -16,9 +16,12 @@ const rozha = Rozha_One({
 
 const title = "Dilkhat: turn a photo into a love letter";
 const description =
-  "Rebuild any photo out of “I love you” in many languages, then save it as a gift page, video or picture. Photos stay in your browser.";
+  "Rebuild any photo out of “I love you” in many languages, then send it as a gift link, video or picture.";
 
 export const metadata: Metadata = {
+  metadataBase: process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
+    : undefined,
   title,
   description,
   applicationName: "Dilkhat",

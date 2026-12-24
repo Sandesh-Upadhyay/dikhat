@@ -1,15 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { canvasToPng, download } from "@/lib/download";
+import { canvasToBlob, download, toBase64 } from "@/lib/download";
+import { clip } from "@/lib/engine/clip";
 import { gift as createGift } from "@/lib/engine/gift";
 import { tune } from "@/lib/engine/tune";
 import type { Gift } from "@/lib/engine/types";
-import { createGiftPage } from "@/lib/gift-page";
+import { FriendlyError } from "@/lib/friendly-error";
+import { createGiftLink, deleteGiftLink, type GiftLink } from "@/lib/gift-link";
+import { createGiftPage, type GiftPageMusic } from "@/lib/gift-page";
+import {
+  CLIP_SECONDS,
+  loadSong,
+  parseSpotifyLink,
+  songClip,
+  type MusicChoice,
+  type Song,
+  type StartMusic,
+} from "@/lib/music";
 import { OCCASIONS, type Occasion } from "@/lib/occasions";
 import { framePhoto, loadPhoto, type FramedPhoto } from "@/lib/photo";
 import { sampleScene } from "@/lib/sample-scene";
 import { DEFAULT_SETTINGS, tidy, toGiftOptions, type Settings } from "@/lib/settings";
+import type { SharedMusic } from "@/lib/shared-gift";
 import { recordVideo } from "@/lib/video";
 
 /** Story times, in seconds, to resume the preview from after an edit. */
@@ -37,6 +50,8 @@ export function useStudio() {
   const busyRef = useRef(false);
   const audioRef = useRef<AudioContext | null>(null);
   const stopMusicRef = useRef<(() => void) | null>(null);
+  const songRef = useRef<Song | null>(null);
+  const songTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [wordCount, setWordCount] = useState<number | null>(null);
@@ -46,6 +61,9 @@ export function useStudio() {
   const [musicOn, setMusicOn] = useState(false);
   const [photoMessage, setPhotoMessage] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
+  const [songInfo, setSongInfo] = useState<{ name: string; duration: number } | null>(null);
+  const [songMessage, setSongMessage] = useState("");
+  const [link, setLink] = useState<GiftLink | null>(null);
 
   const fitStage = useCallback(() => {
     const stage = stageRef.current;
@@ -170,57 +188,175 @@ export function useStudio() {
     return audioRef.current;
   };
 
-  const toggleMusic = () => {
-    if (stopMusicRef.current) {
-      stopMusicRef.current();
-      stopMusicRef.current = null;
-    } else {
-      const context = audio();
-      stopMusicRef.current = tune(context, context.destination);
-    }
-    setMusicOn(!!stopMusicRef.current);
+  const stopMusic = () => {
+    stopMusicRef.current?.();
+    stopMusicRef.current = null;
+    setMusicOn(false);
   };
 
-  const save = async (label: string, make: () => Promise<[filename: string, data: Blob]>) => {
+  /** The chosen music as something that can be played, or null for silence. */
+  const chosenMusic = (): StartMusic | null => {
+    const { music, songStart } = settingsRef.current;
+    const song = songRef.current;
+    if (music === "none") return null;
+    // Spotify only plays in its own player, so files and videos fall back to the music box.
+    if (music === "spotify") return (audio, out) => tune(audio, out);
+    if (music !== "song") return (audio, out) => tune(audio, out, music);
+    if (!song) throw new FriendlyError("Choose your song first, or pick another kind of music.");
+    return (audio, out) => clip(audio, out, song.buffer, songStart, CLIP_SECONDS);
+  };
+
+  const playMusic = () => {
+    stopMusic();
+    const start = chosenMusic();
+    if (!start) return;
+    const context = audio();
+    stopMusicRef.current = start(context, context.destination);
+    setMusicOn(true);
+  };
+
+  const canPlayMusic =
+    settings.music !== "none" &&
+    settings.music !== "spotify" &&
+    (settings.music !== "song" || songInfo !== null);
+
+  const toggleMusic = () => (stopMusicRef.current ? stopMusic() : playMusic());
+
+  const chooseMusic = (music: MusicChoice) => {
+    const wasPlaying = !!stopMusicRef.current;
+    update({ music });
+    if (
+      wasPlaying &&
+      music !== "none" &&
+      music !== "spotify" &&
+      (music !== "song" || songRef.current)
+    )
+      playMusic();
+    else stopMusic();
+  };
+
+  const pickSong = async (file: File) => {
+    setSongMessage("Opening your song…");
+    try {
+      const song = await loadSong(file);
+      songRef.current = song;
+      setSongInfo({ name: song.name, duration: song.buffer.duration });
+      update({ songStart: 0 });
+      setSongMessage("");
+      playMusic();
+    } catch (error) {
+      console.error(error);
+      setSongMessage("That file could not be opened as a song. Try an MP3 or M4A under 40 MB.");
+    }
+  };
+
+  const changeSongStart = (songStart: number) => {
+    update({ songStart });
+    clearTimeout(songTimerRef.current);
+    if (stopMusicRef.current) songTimerRef.current = setTimeout(playMusic, 250);
+  };
+
+  /** Runs one slow job at a time and reports how it went. */
+  const run = async (label: string, job: () => Promise<string>) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setSaveMessage(label);
     await nextPaint();
     try {
-      download(...(await make()));
+      const done = await job();
       setSaveMessage(
-        hasOwnPhoto ? "Saved." : "Saved. This is the sample picture. Pick a photo to make yours.",
+        hasOwnPhoto ? done : `${done} This is the sample picture. Pick a photo to make yours.`,
       );
     } catch (error) {
-      console.error(error);
-      setSaveMessage("That did not save. Try again, or use the latest Chrome, Edge or Safari.");
+      if (!(error instanceof FriendlyError)) console.error(error);
+      setSaveMessage(
+        error instanceof FriendlyError
+          ? error.message
+          : "That did not work. Try again, or use the latest Chrome, Edge or Safari.",
+      );
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
   };
 
+  const save = (label: string, make: () => Promise<[filename: string, data: Blob]>) =>
+    run(label, async () => {
+      download(...(await make()));
+      return "Saved.";
+    });
+
+  const ownSongClip = () => {
+    if (!songRef.current)
+      throw new FriendlyError("Choose your song first, or pick another kind of music.");
+    return songClip(songRef.current, settingsRef.current.songStart);
+  };
+
+  const giftPageMusic = async (): Promise<GiftPageMusic> => {
+    const { music } = settingsRef.current;
+    if (music === "none") return null;
+    if (music === "song") return { songBase64: await toBase64(await ownSongClip()) };
+    return { tune: music === "spotify" ? "box" : music };
+  };
+
   const saveGiftPage = () =>
     save("Preparing the gift page…", async () => {
       const current = settingsRef.current;
+      const music = await giftPageMusic();
       const page = await createGiftPage({
         photo: build(FINISHED).photo,
         options: toGiftOptions(current),
         recipient: tidy(current.recipient),
-        music: current.music,
+        music,
       });
       return ["dilkhat-gift.html", page];
     });
 
+  const sharedMusic = (): SharedMusic => {
+    const { music, spotifyLink } = settingsRef.current;
+    if (music === "none" || music === "song") return { kind: music };
+    if (music !== "spotify") return { kind: "tune", name: music };
+    const item = parseSpotifyLink(spotifyLink);
+    if (!item) throw new FriendlyError("Paste a Spotify song, album or playlist link first.");
+    return { kind: "spotify", ...item };
+  };
+
+  const createLink = () =>
+    run("Making the link…", async () => {
+      const current = settingsRef.current;
+      const music = sharedMusic();
+      const song = music.kind === "song" ? await ownSongClip() : null;
+      const photo = await canvasToBlob(build(FINISHED).photo, "image/jpeg", 0.88);
+      const gift = {
+        recipient: tidy(current.recipient),
+        options: toGiftOptions(current),
+        music,
+      };
+      setLink(await createGiftLink(gift, photo, song));
+      return "Your link is ready.";
+    });
+
+  const deleteLink = async () => {
+    if (!link) return;
+    try {
+      await deleteGiftLink(link);
+      setLink(null);
+      setSaveMessage("Link deleted. It no longer opens.");
+    } catch {
+      setSaveMessage("The link could not be deleted. Try again.");
+    }
+  };
+
   const saveVideo = () => {
     // Audio may only start from the click itself, so open it before any waiting.
-    const context = settingsRef.current.music ? audio() : null;
+    const context = settingsRef.current.music === "none" ? null : audio();
     const label = "Recording the video. Keep this page open.";
     return save(label, async () => {
+      const start = chosenMusic();
       const { blob, extension } = await recordVideo(build(FINISHED).gift, {
         hasNote: !!tidy(settingsRef.current.note),
-        audio: context,
+        sound: context && start && { audio: context, start },
         onSecond: (left) => setSaveMessage(`${label} ${left} s left`),
       });
       return [`dilkhat-video.${extension}`, blob];
@@ -231,19 +367,23 @@ export function useStudio() {
     save("Preparing the picture…", async () => {
       const { gift } = build(FINISHED);
       return colours === "photo"
-        ? ["dilkhat-picture-colour.png", await canvasToPng(gift.LC)]
-        : ["dilkhat-picture.png", await canvasToPng(gift.LG)];
+        ? ["dilkhat-picture-colour.png", await canvasToBlob(gift.LC, "image/png")]
+        : ["dilkhat-picture.png", await canvasToBlob(gift.LG, "image/png")];
     });
 
   useEffect(() => {
     sourceRef.current ??= sampleScene();
     drawCrop();
-    const first = requestAnimationFrame(() => build(START));
+    const first = requestAnimationFrame(() => {
+      // Something may already have built it if this frame came late.
+      if (!giftRef.current) build(START);
+    });
     const observer = new ResizeObserver(fitStage);
     observer.observe(stageRef.current!.parentElement!);
     return () => {
       cancelAnimationFrame(first);
       clearTimeout(timerRef.current);
+      clearTimeout(songTimerRef.current);
       observer.disconnect();
       giftRef.current?.stop();
       giftRef.current = null;
@@ -268,7 +408,16 @@ export function useStudio() {
     changeOccasion,
     panFrom,
     pickPhoto,
+    canPlayMusic,
     toggleMusic,
+    chooseMusic,
+    songInfo,
+    songMessage,
+    pickSong,
+    changeSongStart,
+    link,
+    createLink,
+    deleteLink,
     saveGiftPage,
     saveVideo,
     savePicture,

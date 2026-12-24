@@ -1,5 +1,6 @@
-import { tune } from "./engine/tune";
 import type { Gift } from "./engine/types";
+import { FriendlyError } from "./friendly-error";
+import type { StartMusic } from "./music";
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -15,20 +16,20 @@ function pickMimeType(withSound: boolean) {
 
 interface RecordOptions {
   hasNote: boolean;
-  /** Pass an audio context to record the music too. */
-  audio: AudioContext | null;
+  /** Leave out for a silent video. */
+  sound: { audio: AudioContext; start: StartMusic } | null;
   onSecond: (secondsLeft: number) => void;
 }
 
 /** Plays the gift onto an off-screen canvas in real time and records it. */
-export async function recordVideo(gift: Gift, { hasNote, audio, onSecond }: RecordOptions) {
+export async function recordVideo(gift: Gift, { hasNote, sound, onSecond }: RecordOptions) {
   const width = gift.AR < 1 ? Math.min(1080, 1920 * gift.AR) : 1080;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width / 2) * 2;
   canvas.height = Math.round(width / gift.AR / 2) * 2;
   const ctx = canvas.getContext("2d")!;
 
-  const mimeType = pickMimeType(!!audio);
+  const mimeType = pickMimeType(!!sound);
   if (!mimeType || !canvas.captureStream) throw new Error("Video recording is not supported");
 
   const duration = hasNote ? 20.5 : 18;
@@ -39,7 +40,8 @@ export async function recordVideo(gift: Gift, { hasNote, audio, onSecond }: Reco
       y: 0.45,
       r: clamp(held * 0.4),
       a: clamp(held * 3),
-      z: clamp(held * 1.1) * (1 - clamp((held - 2.8) * 1.2)),
+      // A gentler lean-in than a real hold, so the whole face stays in the frame.
+      z: 0.4 * clamp(held * 1.1) * (1 - clamp((held - 2.8) * 1.2)),
       h: Math.max(0, held),
     };
     gift.draw(ctx, canvas.width, canvas.height, t, t, touch, false);
@@ -48,10 +50,10 @@ export async function recordVideo(gift: Gift, { hasNote, audio, onSecond }: Reco
 
   const stream = canvas.captureStream(30);
   let stopMusic: (() => void) | null = null;
-  if (audio) {
-    const destination = audio.createMediaStreamDestination();
+  if (sound) {
+    const destination = sound.audio.createMediaStreamDestination();
     destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
-    stopMusic = tune(audio, destination);
+    stopMusic = sound.start(sound.audio, destination);
   }
 
   try {
@@ -70,12 +72,28 @@ export async function recordVideo(gift: Gift, { hasNote, audio, onSecond }: Reco
     });
     recorder.start(500);
 
-    await new Promise<void>((done) => {
+    await new Promise<void>((done, fail) => {
       const start = performance.now();
       let shownSecond = -1;
+      let last = 0;
       const step = () => {
         const t = (performance.now() - start) / 1000;
-        paint(Math.min(duration, t));
+        // Browsers stop drawing a page in the background, which would ruin the video.
+        if (t - last > 2) {
+          fail(
+            new FriendlyError(
+              "The recording stopped because you left the page. Try again and stay here until it saves.",
+            ),
+          );
+          return;
+        }
+        last = t;
+        try {
+          paint(Math.min(duration, t));
+        } catch (error) {
+          fail(error);
+          return;
+        }
         if (stopMusic && t > duration - 1.2) {
           stopMusic();
           stopMusic = null;

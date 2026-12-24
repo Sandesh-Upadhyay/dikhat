@@ -28,8 +28,6 @@ export interface Touch {
   z: number;
   /** Seconds held. */
   h: number;
-  /** How far the magnifying glass has opened. Leave out for no glass. */
-  lens?: number;
 }
 
 export interface Gift {

@@ -4,7 +4,10 @@ import { useState } from "react";
 import type { Effect, Tone } from "@/lib/engine/types";
 import { OCCASIONS, type Occasion } from "@/lib/occasions";
 import type { Languages } from "@/lib/settings";
+import { LINK_DAYS } from "@/lib/shared-gift";
 import { CropPreview } from "./crop-preview";
+import { LinkPanel } from "./link-panel";
+import { MusicPicker } from "./music-picker";
 import { Stage } from "./stage";
 import { Button, buttonBase, Chips, Field, fieldClass, Section, type Choice } from "./ui";
 import { FINISHED, FIRST_LINE, SECOND_LINE, useStudio } from "./use-studio";
@@ -51,6 +54,7 @@ export function Studio() {
         caption={caption}
         dimmed={studio.rebuilding}
         musicOn={studio.musicOn}
+        canPlayMusic={studio.canPlayMusic}
         onReplay={studio.replay}
         onToggleMusic={studio.toggleMusic}
         onResize={studio.fitStage}
@@ -78,7 +82,7 @@ export function Studio() {
               </span>
             </label>
             <p className="flex-[1_1_220px] text-[15px] leading-[1.4]">
-              The photo is processed in your browser and is not uploaded.
+              The photo stays in your browser. It is only uploaded if you make a gift link.
             </p>
           </div>
           <p role="status" className="font-semibold empty:hidden">
@@ -219,16 +223,6 @@ export function Studio() {
                 <option value="own">Only my own words</option>
               </select>
             </Field>
-            <Field label="Music in the gift and video">
-              <select
-                className={fieldClass}
-                value={s.music ? "1" : "0"}
-                onChange={(e) => update({ music: e.target.value === "1" })}
-              >
-                <option value="1">Soft music box</option>
-                <option value="0">No music</option>
-              </select>
-            </Field>
             <Field label="Word size" hint="Smaller words show more of the face.">
               <input
                 type="range"
@@ -250,20 +244,47 @@ export function Studio() {
           </div>
         </Section>
 
+        <Section title="Add music">
+          <MusicPicker
+            choice={s.music}
+            onChoose={studio.chooseMusic}
+            song={studio.songInfo}
+            songStart={s.songStart}
+            songMessage={studio.songMessage}
+            onPickSong={(file) => void studio.pickSong(file)}
+            onSongStart={studio.changeSongStart}
+            spotifyLink={s.spotifyLink}
+            onSpotifyLink={(spotifyLink) => update({ spotifyLink })}
+          />
+        </Section>
+
         <div className="rounded-2xl bg-panel p-[clamp(18px,3vw,30px)]">
           <Section title="Send it">
             <p>
-              The gift page is one file. It opens from a sealed envelope, plays with music and lets
-              them hold the photo. The video suits WhatsApp and Instagram.
+              A gift link opens in any browser: a sealed envelope, then your photo with its music.
+              Making one uploads the photo, words and song. Anyone with the link can open it, and it
+              disappears after {LINK_DAYS} days.
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <Button
                 primary
                 className="col-span-full min-h-[58px] text-[19px]"
                 disabled={busy}
-                onClick={studio.saveGiftPage}
+                onClick={studio.createLink}
               >
-                Save the gift page
+                {studio.link ? "Make a new link" : "Make a gift link"}
+              </Button>
+            </div>
+            <p role="status" className="font-semibold empty:hidden">
+              {studio.saveMessage}
+            </p>
+            {studio.link && (
+              <LinkPanel key={studio.link.id} link={studio.link} onDelete={studio.deleteLink} />
+            )}
+            <p>Or save it as a file. Nothing is uploaded.</p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button className="col-span-full" disabled={busy} onClick={studio.saveGiftPage}>
+                Save gift page as a file
               </Button>
               <Button disabled={busy} onClick={studio.saveVideo}>
                 Save video
@@ -282,9 +303,6 @@ export function Studio() {
                 <option value="photo">In the photo’s own colours</option>
               </select>
             </Field>
-            <p role="status" className="font-semibold empty:hidden">
-              {studio.saveMessage}
-            </p>
           </Section>
         </div>
       </main>

@@ -1,4 +1,5 @@
 import type { Effect, GiftOptions, Tone } from "./engine/types";
+import type { MusicChoice } from "./music";
 import { OCCASIONS, type Occasion } from "./occasions";
 
 export type Languages = "all" | "in" | "own";
@@ -18,7 +19,10 @@ export interface Settings {
   tone: Tone;
   effect: Effect;
   languages: Languages;
-  music: boolean;
+  music: MusicChoice;
+  spotifyLink: string;
+  /** Second of their own song at which the clip begins. */
+  songStart: number;
   wordSize: number;
   /** Photo strength behind the words, 0 to 80. */
   clarity: number;
@@ -38,7 +42,9 @@ export const DEFAULT_SETTINGS: Settings = {
   tone: "gold",
   effect: "petals",
   languages: "all",
-  music: true,
+  music: "box",
+  spotifyLink: "https://open.spotify.com/playlist/0zc6Hq9OIAengtGG6a3lfs",
+  songStart: 0,
   wordSize: 13,
   clarity: 46,
 };

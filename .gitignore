@@ -42,3 +42,6 @@ next-env.d.ts
 
 # built by scripts/build-gift-runtime.mjs
 /public/gift-runtime.js
+
+# gifts saved while running locally
+/.data/
