@@ -11,17 +11,20 @@ interface Storage {
   remove(keys: string[]): Promise<void>;
 }
 
+// Vercel names these after the prefix chosen when the store was connected.
+const storeId = process.env.BLOB_STORE_ID || process.env.DILKHAT_GIFTS_STORE_ID;
+
 const blobStorage: Storage = {
   async write(key, data, contentType) {
-    await put(key, data, { access: "private", contentType, ttlDays: LINK_DAYS });
+    await put(key, data, { access: "private", contentType, ttlDays: LINK_DAYS, storeId });
   },
   async read(key) {
-    const found = await get(key, { access: "private", useCache: false });
+    const found = await get(key, { access: "private", useCache: false, storeId });
     if (found?.statusCode !== 200) return null;
     return new Uint8Array(await new Response(found.stream).arrayBuffer());
   },
   async remove(keys) {
-    await del(keys);
+    await del(keys, { storeId });
   },
 };
 
@@ -47,6 +50,6 @@ const localStorage: Storage = {
 
 /** Null when deployed to Vercel without a Blob store, where local files would be lost. */
 export function getStorage(): Storage | null {
-  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) return blobStorage;
+  if (storeId || process.env.BLOB_READ_WRITE_TOKEN) return blobStorage;
   return process.env.VERCEL ? null : localStorage;
 }
