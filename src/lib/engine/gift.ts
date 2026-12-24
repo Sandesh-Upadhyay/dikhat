@@ -281,6 +281,74 @@ export function gift(cv: HTMLCanvasElement, photo: HTMLCanvasElement, o: GiftOpt
     }
     x.drawImage(cache[k], 0, 0);
   }
+  // the magnifying glass: the words under the finger, set large enough to read
+  const glass = mk(2, 2);
+  function lens(x: Ctx, w: number, h: number, s: number, ox: number, oy: number, p: Touch) {
+    const open = sm(p.lens ?? 0);
+    if (open <= 0) return;
+    const R = Math.min(w, h) * 0.29,
+      m = (w * 0.052) / rh,
+      edge = R + w * 0.02,
+      px = p.x * w,
+      py = p.y * h,
+      ix = (px - ox) / s,
+      iy = (py - oy) / s;
+    // sit above the finger so the hand does not cover it, or below when there is no room
+    const cx = cl(px, edge, w - edge),
+      cy = py - edge >= R * 0.9 ? Math.max(edge, py - R * 1.35) : cl(py + R * 1.35, edge, h - edge);
+    const D = Math.ceil(R * 2);
+    if (glass.width !== D) glass.width = glass.height = D;
+    const z = ctx2d(glass),
+      left = ix - R / m,
+      right = ix + R / m;
+    z.setTransform(1, 0, 0, 1, 0, 0);
+    z.globalCompositeOperation = "copy";
+    z.fillStyle = "rgba(0,0,0,0)";
+    z.fillRect(0, 0, D, D);
+    z.globalCompositeOperation = "source-over";
+    z.setTransform(m, 0, 0, m, R - ix * m, R - iy * m);
+    z.font = font;
+    z.textBaseline = "middle";
+    z.textAlign = "left";
+    z.direction = "ltr";
+    z.fillStyle = "#fff";
+    for (const [y, a] of rows) {
+      if (Math.abs(y - iy) > R / m + rh) continue;
+      for (const q of a) if (q[1] < right && q[1] + ww(q[0]) > left) z.fillText(q[0], q[1], y);
+    }
+    // colour the words from the photo, lifted a little so dark areas stay readable
+    z.globalCompositeOperation = "source-atop";
+    z.drawImage(col, 0, 0, W, H);
+    z.globalAlpha = 0.42;
+    z.fillStyle = "#fff6ea";
+    z.fillRect(0, 0, W, H);
+    z.globalCompositeOperation = "destination-over";
+    z.globalAlpha = 0.3;
+    z.drawImage(col, 0, 0, W, H);
+    z.globalAlpha = 1;
+    z.fillStyle = BG;
+    z.fillRect(left - rh, iy - R / m - rh, (2 * R) / m + 2 * rh, (2 * R) / m + 2 * rh);
+
+    x.save();
+    x.globalAlpha = open;
+    x.translate(cx, cy);
+    x.scale(0.6 + 0.4 * open, 0.6 + 0.4 * open);
+    x.beginPath();
+    x.arc(0, 0, R, 0, 7);
+    x.shadowColor = "rgba(0,0,0,.6)";
+    x.shadowBlur = w * 0.04;
+    x.fillStyle = BG;
+    x.fill();
+    x.shadowBlur = 0;
+    x.save();
+    x.clip();
+    x.drawImage(glass, -R, -R);
+    x.restore();
+    x.lineWidth = w * 0.007;
+    x.strokeStyle = "#ffe3c4";
+    x.stroke();
+    x.restore();
+  }
   // one moment: t = story time, T = clock for the air, p = {x,y touch point, r colour spread, a colour strength, z lean-in, h seconds held}
   function draw(x: Ctx, w: number, h: number, t: number, T: number, p: Touch, hint: boolean) {
     const f1 = w / W,
@@ -398,6 +466,7 @@ export function gift(cv: HTMLCanvasElement, photo: HTMLCanvasElement, o: GiftOpt
         heart(x, w * (0.013 + 0.011 * fr(i * 0.41)));
         x.restore();
       }
+    lens(x, w, h, s, ox, oy, p);
     const f = (a: number, b: number) => sm((t - a) / 0.8) * (1 - sm((t - b) / 0.8));
     lines(x, w, h, o.l1, f(2.4, 5.6));
     lines(x, w, h, o.l2, f(6.6, 10));
@@ -429,7 +498,7 @@ export function gift(cv: HTMLCanvasElement, photo: HTMLCanvasElement, o: GiftOpt
   }
   // live playback
   const ctx = ctx2d(cv),
-    p: Touch = { x: 0.5, y: 0.5, r: 0, a: 0, z: 0, h: 0 },
+    p: Required<Touch> = { x: 0.5, y: 0.5, r: 0, a: 0, z: 0, h: 0, lens: 0 },
     off = new AbortController(),
     sig = { signal: off.signal };
   let t = 0,
@@ -465,6 +534,7 @@ export function gift(cv: HTMLCanvasElement, photo: HTMLCanvasElement, o: GiftOpt
       p.r = Math.min(1, p.r + dt * 0.4);
       if (!still) p.z = Math.min(1, p.z + dt * 1.1);
       p.h += dt;
+      p.lens = Math.min(1, p.lens + dt * 4);
       if (p.r >= 1) full = true;
       if (p.h > buzz) {
         buzz += 0.87;
@@ -476,6 +546,7 @@ export function gift(cv: HTMLCanvasElement, photo: HTMLCanvasElement, o: GiftOpt
       }
     } else {
       p.z = Math.max(0, p.z - dt * 1.6);
+      p.lens = Math.max(0, p.lens - dt * 5);
       if (p.z === 0) p.h = buzz = 0;
       if (!full && p.a > 0) {
         p.a = Math.max(0, p.a - dt * 1.3);
@@ -485,7 +556,12 @@ export function gift(cv: HTMLCanvasElement, photo: HTMLCanvasElement, o: GiftOpt
     paint();
     if (
       seen &&
-      (t < END + 0.2 || down || p.z > 0 || (p.a > 0 && !full) || (!still && o.fx !== "none"))
+      (t < END + 0.2 ||
+        down ||
+        p.z > 0 ||
+        p.lens > 0 ||
+        (p.a > 0 && !full) ||
+        (!still && o.fx !== "none"))
     )
       go();
   }
@@ -568,7 +644,7 @@ export function gift(cv: HTMLCanvasElement, photo: HTMLCanvasElement, o: GiftOpt
     play(from = 0) {
       size();
       held = down = full = false;
-      p.a = p.r = p.z = p.h = buzz = 0;
+      p.a = p.r = p.z = p.h = p.lens = buzz = 0;
       t = still ? END : from;
       ro.observe(cv);
       io.observe(cv);
