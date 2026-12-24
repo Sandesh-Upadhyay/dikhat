@@ -1,0 +1,77 @@
+import type { Effect, GiftOptions, Tone } from "./engine/types";
+import { OCCASIONS, type Occasion } from "./occasions";
+
+export type Languages = "all" | "in" | "own";
+
+export interface Settings {
+  occasion: Occasion;
+  /** Width divided by height, or 0 for the whole photo. */
+  shape: number;
+  zoom: number;
+  panX: number;
+  panY: number;
+  recipient: string;
+  ownWords: string;
+  line1: string;
+  line2: string;
+  note: string;
+  tone: Tone;
+  effect: Effect;
+  languages: Languages;
+  music: boolean;
+  wordSize: number;
+  /** Photo strength behind the words, 0 to 80. */
+  clarity: number;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  occasion: "love",
+  shape: 0.8,
+  zoom: 1,
+  panX: 0.5,
+  panY: 0.4,
+  recipient: "",
+  ownWords: "",
+  line1: OCCASIONS.love.line1,
+  line2: OCCASIONS.love.line2,
+  note: "",
+  tone: "gold",
+  effect: "petals",
+  languages: "all",
+  music: true,
+  wordSize: 13,
+  clarity: 46,
+};
+
+export const tidy = (s: string) => s.trim().replace(/\s+/g, " ");
+
+export function toGiftOptions(s: Settings): GiftOptions {
+  const occasion = OCCASIONS[s.occasion];
+  const own = s.ownWords.split(/[,\n]/).map(tidy).filter(Boolean);
+  const onlyOwn = s.languages === "own" && own.length > 0;
+
+  let words: string[];
+  if (onlyOwn) {
+    words = own;
+  } else {
+    words =
+      s.languages === "in" ? occasion.words.slice(0, occasion.indianCount) : occasion.words.slice();
+    if (s.languages !== "own" && own.length) {
+      // Repeat their own words until they make up about a sixth of the picture.
+      const times = Math.max(1, Math.ceil(words.length / 5 / own.length));
+      for (let i = 0; i < times; i++) words.push(...own);
+    }
+  }
+
+  return {
+    words,
+    first: onlyOwn ? own[0] : occasion.first,
+    l1: tidy(s.line1),
+    l2: tidy(s.line2),
+    note: tidy(s.note),
+    size: s.wordSize,
+    clear: s.clarity / 100,
+    tone: s.tone,
+    fx: s.effect,
+  };
+}
