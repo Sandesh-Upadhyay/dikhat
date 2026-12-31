@@ -52,6 +52,7 @@ export function GiftViewer({ id }: { id: string }) {
   const [loaded, setLoaded] = useState<Loaded | "loading" | "missing" | "failed">("loading");
   const [stage, setStage] = useState<"sealed" | "opening" | "open">("sealed");
   const [musicOn, setMusicOn] = useState(false);
+  const [report, setReport] = useState<"idle" | "asking" | "sent" | "failed">("idle");
 
   useEffect(() => {
     const abort = new AbortController();
@@ -109,6 +110,13 @@ export function GiftViewer({ id }: { id: string }) {
         ? tune(audio, audio.destination, music.name)
         : clip(audio, audio.destination, ready.song!);
     setMusicOn(true);
+  };
+
+  const sendReport = async () => {
+    const res = await fetch(`/api/gifts/${encodeURIComponent(id)}/report`, {
+      method: "POST",
+    }).catch(() => null);
+    setReport(res?.ok ? "sent" : "failed");
   };
 
   const toggleMusic = () => {
@@ -174,6 +182,34 @@ export function GiftViewer({ id }: { id: string }) {
         />
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 p-3">
+        <div className="mr-auto flex flex-wrap items-center gap-x-3 text-[15px]" role="status">
+          {report === "idle" && (
+            <button
+              type="button"
+              className="min-h-11 underline opacity-70 focus-visible:outline-blush"
+              onClick={() => setReport("asking")}
+            >
+              Report
+            </button>
+          )}
+          {report === "asking" && (
+            <>
+              <span>Report this gift as harmful?</span>
+              <button type="button" className={viewerButton} onClick={sendReport}>
+                Yes, report it
+              </button>
+              <button
+                type="button"
+                className="min-h-11 underline focus-visible:outline-blush"
+                onClick={() => setReport("idle")}
+              >
+                Cancel
+              </button>
+            </>
+          )}
+          {report === "sent" && <span>Reported. Thank you.</span>}
+          {report === "failed" && <span>The report did not send. Try again later.</span>}
+        </div>
         {music.kind === "spotify" && (
           <div className="mx-auto w-full max-w-[520px]">
             <SpotifyPlayer item={music} height={80} />

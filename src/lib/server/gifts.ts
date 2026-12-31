@@ -64,6 +64,15 @@ export async function getGiftFile(id: string, file: GiftFile) {
   return (await readStored(id)) ? storage().read(key(id, file)) : null;
 }
 
+/** Leaves a note for the site's owner to review. False when the gift is gone. */
+export async function reportGift(id: string): Promise<boolean> {
+  if (!(await readStored(id))) return false;
+  const report = JSON.stringify({ id, reportedAt: new Date().toISOString() });
+  await storage().write(`reports/${id}`, Buffer.from(report), "application/json");
+  console.warn(`Gift ${id} was reported`);
+  return true;
+}
+
 /** False when the gift is gone or the token is wrong. */
 export async function deleteGift(id: string, token: string): Promise<boolean> {
   const stored = await readStored(id);

@@ -26,6 +26,7 @@ export const metadata: Metadata = {
   description,
   applicationName: "Dilkhat",
   openGraph: { title, description, siteName: "Dilkhat", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

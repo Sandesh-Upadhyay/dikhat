@@ -7,7 +7,7 @@ import { gift as createGift } from "@/lib/engine/gift";
 import { tune } from "@/lib/engine/tune";
 import type { Gift } from "@/lib/engine/types";
 import { FriendlyError } from "@/lib/friendly-error";
-import { createGiftLink, deleteGiftLink, type GiftLink } from "@/lib/gift-link";
+import { createGiftLink, deleteGiftLink } from "@/lib/gift-link";
 import { createGiftPage, type GiftPageMusic } from "@/lib/gift-page";
 import {
   CLIP_SECONDS,
@@ -21,6 +21,7 @@ import {
 import { OCCASIONS, type Occasion } from "@/lib/occasions";
 import { framePhoto, loadPhoto, type FramedPhoto } from "@/lib/photo";
 import { sampleScene } from "@/lib/sample-scene";
+import { loadLinks, loadSettings, saveLinks, saveSettings, type SavedLink } from "@/lib/saved";
 import { DEFAULT_SETTINGS, tidy, toGiftOptions, type Settings } from "@/lib/settings";
 import type { SharedMusic } from "@/lib/shared-gift";
 import { recordVideo } from "@/lib/video";
@@ -63,7 +64,7 @@ export function useStudio() {
   const [saveMessage, setSaveMessage] = useState("");
   const [songInfo, setSongInfo] = useState<{ name: string; duration: number } | null>(null);
   const [songMessage, setSongMessage] = useState("");
-  const [link, setLink] = useState<GiftLink | null>(null);
+  const [links, setLinks] = useState<SavedLink[]>([]);
 
   const fitStage = useCallback(() => {
     const stage = stageRef.current;
@@ -130,6 +131,7 @@ export function useStudio() {
       const next = { ...settingsRef.current, ...patch };
       settingsRef.current = next;
       setSettings(next);
+      saveSettings(next);
       if ("shape" in patch || "zoom" in patch || "panX" in patch || "panY" in patch) drawCrop();
       if (rebuild) scheduleBuild(rebuild);
     },
@@ -333,15 +335,24 @@ export function useStudio() {
         options: toGiftOptions(current),
         music,
       };
-      setLink(await createGiftLink(gift, photo, song));
+      const made = await createGiftLink(gift, photo, song);
+      const link: SavedLink = { ...made, recipient: gift.recipient, createdAt: Date.now() };
+      setLinks((links) => {
+        const all = [link, ...links];
+        saveLinks(all);
+        return all;
+      });
       return "Your link is ready.";
     });
 
-  const deleteLink = async () => {
-    if (!link) return;
+  const deleteLink = async (link: SavedLink) => {
     try {
       await deleteGiftLink(link);
-      setLink(null);
+      setLinks((links) => {
+        const left = links.filter((l) => l.id !== link.id);
+        saveLinks(left);
+        return left;
+      });
       setSaveMessage("Link deleted. It no longer opens.");
     } catch {
       setSaveMessage("The link could not be deleted. Try again.");
@@ -375,6 +386,14 @@ export function useStudio() {
     sourceRef.current ??= sampleScene();
     drawCrop();
     const first = requestAnimationFrame(() => {
+      // Bring back what they chose last time. The photo itself is never kept.
+      const saved = loadSettings();
+      if (Object.keys(saved).length) {
+        settingsRef.current = { ...settingsRef.current, ...saved };
+        setSettings(settingsRef.current);
+        drawCrop();
+      }
+      setLinks(loadLinks());
       // Something may already have built it if this frame came late.
       if (!giftRef.current) build(START);
     });
@@ -391,6 +410,14 @@ export function useStudio() {
       stopMusicRef.current = null;
     };
   }, [build, drawCrop, fitStage]);
+
+  // Their photo is not saved anywhere, so warn before the page is closed or refreshed.
+  useEffect(() => {
+    if (!hasOwnPhoto) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasOwnPhoto]);
 
   return {
     stageRef,
@@ -415,7 +442,7 @@ export function useStudio() {
     songMessage,
     pickSong,
     changeSongStart,
-    link,
+    links,
     createLink,
     deleteLink,
     saveGiftPage,

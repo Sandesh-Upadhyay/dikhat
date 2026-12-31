@@ -41,7 +41,15 @@ Next.js (App Router), React, TypeScript, Tailwind CSS, Canvas, Web Audio and Med
 - **On your computer:** gifts are saved in `.data/` (ignored by git). These links only open on your computer.
 - **On Vercel:** in the project, open Storage, create a **private** Blob store and connect it. No code changes are needed. Without a store, making a link shows a message and everything else still works.
 
-Before sharing the site widely, add a rate limit for `POST /api/gifts` in the Vercel Firewall, because anyone can upload there.
+### Keeping uploads in check
+
+- The site allows six new links per sender every ten minutes. That count lives in one server's memory, so it only slows a burst down.
+- For a real limit, add a rule in the Vercel project under **Firewall → Configure → New Rule**: if Request Path equals `/api/gifts`, then **Rate Limit**. The free plan allows one such rule.
+- Every gift page has a **Report** button. A report saves a small file named after the gift in the store's `reports/` folder. To take a gift down, delete its folder under `gifts/`.
+
+### What the browser remembers
+
+The words, mood and music choices, and the links made on that device (so they can be deleted later), are kept in the browser's own storage. The photo and song are never kept, so the page warns before it is closed.
 
 ## Music
 

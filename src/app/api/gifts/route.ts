@@ -1,4 +1,5 @@
 import { createGift } from "@/lib/server/gifts";
+import { allow, isSameSite } from "@/lib/server/request";
 import { getStorage } from "@/lib/server/storage";
 import { MAX_PHOTO_BYTES, MAX_SONG_BYTES, readSharedGift } from "@/lib/shared-gift";
 
@@ -12,13 +13,10 @@ async function readFile(value: FormDataEntryValue | null, maxBytes: number) {
 const isJpeg = (b: Buffer) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 const isMp3 = (b: Buffer) => b[0] === 0xff && (b[1] & 0xe0) === 0xe0;
 
-function isSameSite(request: Request) {
-  const origin = request.headers.get("origin");
-  return !!origin && URL.canParse(origin) && new URL(origin).host === request.headers.get("host");
-}
-
 export async function POST(request: Request) {
   if (!isSameSite(request)) return fail(403, "Links can only be made on this site.");
+  if (!allow(request, "create", 6, 600_000))
+    return fail(429, "You have made a lot of links. Try again in a few minutes.");
   if (!getStorage()) return fail(503, "Gift links are not switched on for this site yet.");
   const size = Number(request.headers.get("content-length"));
   if (!size || size > MAX_PHOTO_BYTES + MAX_SONG_BYTES + 100_000)

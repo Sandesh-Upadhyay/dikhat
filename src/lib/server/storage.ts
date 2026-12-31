@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { del, get, put } from "@vercel/blob";
 import { LINK_DAYS } from "../shared-gift";
@@ -45,6 +45,9 @@ const localStorage: Storage = {
   },
   async remove(keys) {
     await Promise.all(keys.map((key) => rm(localPath(key), { force: true })));
+    // Tidy away the folder once it is empty.
+    for (const folder of new Set(keys.map((key) => path.dirname(localPath(key)))))
+      await rmdir(folder).catch(() => {});
   },
 };
 

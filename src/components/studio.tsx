@@ -272,14 +272,14 @@ export function Studio() {
                 disabled={busy}
                 onClick={studio.createLink}
               >
-                {studio.link ? "Make a new link" : "Make a gift link"}
+                {studio.links.length ? "Make a new link" : "Make a gift link"}
               </Button>
             </div>
             <p role="status" className="font-semibold empty:hidden">
               {studio.saveMessage}
             </p>
-            {studio.link && (
-              <LinkPanel key={studio.link.id} link={studio.link} onDelete={studio.deleteLink} />
+            {studio.links.length > 0 && (
+              <LinkPanel links={studio.links} onDelete={studio.deleteLink} />
             )}
             <p>Or save it as a file. Nothing is uploaded.</p>
             <div className="grid grid-cols-2 gap-2.5">
