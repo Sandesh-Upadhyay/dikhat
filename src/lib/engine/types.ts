@@ -1,5 +1,5 @@
 export type Tone = "gold" | "rose" | "moon" | "col";
-export type Effect = "petals" | "hearts" | "sparks" | "none";
+export type Effect = "petals" | "hearts" | "sparks" | "fireworks" | "confetti" | "stars" | "none";
 
 export interface GiftOptions {
   words: string[];

@@ -32,6 +32,9 @@ const EFFECTS: Choice<Effect>[] = [
   { value: "petals", label: "Rose petals" },
   { value: "hearts", label: "Hearts" },
   { value: "sparks", label: "Fireflies" },
+  { value: "fireworks", label: "Fireworks" },
+  { value: "confetti", label: "Confetti" },
+  { value: "stars", label: "Twinkling stars" },
   { value: "none", label: "Nothing" },
 ];
 

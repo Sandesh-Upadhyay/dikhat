@@ -142,15 +142,24 @@ export function useStudio() {
     const current = settingsRef.current;
     const before = OCCASIONS[current.occasion];
     const after = OCCASIONS[occasion];
-    // Swap the suggested lines, but never overwrite something they typed.
+    const fallback = DEFAULT_SETTINGS;
+    const effect = after.effect ?? fallback.effect;
+    const music =
+      current.music === (before.music ?? fallback.music)
+        ? (after.music ?? fallback.music)
+        : current.music;
+    // Swap the suggested lines, effect and tune, but never overwrite a choice of their own.
     update(
       {
         occasion,
         line1: current.line1 === before.line1 ? after.line1 : current.line1,
         line2: current.line2 === before.line2 ? after.line2 : current.line2,
+        effect: current.effect === (before.effect ?? fallback.effect) ? effect : current.effect,
+        music,
       },
       { from: START, delay: 60 },
     );
+    if (music !== current.music && stopMusicRef.current) playMusic();
   };
 
   /** Moves the crop by a distance in on-screen pixels of the crop preview. */

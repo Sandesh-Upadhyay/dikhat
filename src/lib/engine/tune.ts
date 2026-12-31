@@ -1,4 +1,4 @@
-export type TuneName = "box" | "canon" | "lullaby" | "birthday";
+export type TuneName = "box" | "canon" | "lullaby" | "birthday" | "auld";
 
 interface Tune {
   /** Seconds per step. */
@@ -19,6 +19,7 @@ const G = [43, 55, 59, 62];
 const D = [50, 57, 62, 66];
 const C = [48, 55, 60, 64];
 const G7 = [43, 55, 59, 65];
+const F = [41, 53, 57, 60];
 const BELL: Tune["tone"] = [
   [1, 1],
   [2, 0.22],
@@ -59,6 +60,19 @@ const TUNES: Record<TuneName, Tune> = {
     melody: [
       0, 0, 0, 0, 76, 76, 79, 0, 0, 76, 76, 0, 79, 0, 0, 0, 76, 79, 84, 0, 83, 0, 0, 81, 81, 0, 79, 0, 74, 76,
       77, 0, 74, 0, 74, 76, 77, 0, 0, 0, 74, 77, 83, 81, 79, 0, 83, 0, 84, 0, 0, 0, 0, 0,
+    ],
+    intro: 0,
+    tone: BELL,
+  },
+  // Traditional, Auld Lang Syne
+  auld: {
+    beat: 0.3,
+    chords: [C, C, G, C, F, C, G, F, C],
+    pattern: [0, -1, 2, -1, 3, -1, 2, -1],
+    melody: [
+      0, 0, 0, 0, 0, 0, 67, 0, 72, 0, 0, 72, 72, 0, 76, 0, 74, 0, 0, 72, 74, 0, 76, 0, 72, 0, 0, 72, 76, 0, 79, 0,
+      81, 0, 0, 0, 0, 0, 81, 0, 79, 0, 0, 76, 76, 0, 72, 0, 74, 0, 0, 72, 74, 0, 76, 0, 72, 0, 0, 69, 69, 0, 67, 0,
+      72, 0, 0, 0, 0, 0, 0, 0,
     ],
     intro: 0,
     tone: BELL,

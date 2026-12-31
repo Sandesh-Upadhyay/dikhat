@@ -180,8 +180,91 @@ export function gift(cv: HTMLCanvasElement, photo: HTMLCanvasElement, o: GiftOpt
     x.bezierCurveTo(s * 0.75, -s * 1.1, s * 1.5, -s * 0.1, 0, s * 0.9);
     x.fill();
   };
+  const dot = (x: Ctx, cx: number, cy: number, r: number) => {
+    x.beginPath();
+    x.arc(cx, cy, r, 0, 7);
+    x.fill();
+  };
+  // Four rockets take turns: each climbs, bursts into a ring and fades as it falls.
+  function fireworks(x: Ctx, w: number, h: number, T: number, al: number) {
+    const colours = ["#ffd76a", "#ff7aa8", "#7fd8ff", "#fff3d6", "#c9a0ff"];
+    x.save();
+    x.globalCompositeOperation = "lighter";
+    for (let k = 0; k < 4; k++) {
+      const clock = T / 2.8 + k / 4,
+        round = Math.floor(clock),
+        u = clock - round,
+        cx = (0.14 + 0.72 * fr(round * 0.618 + k * 0.37)) * w,
+        cy = (0.12 + 0.36 * fr(round * 0.377 + k * 0.71)) * h;
+      x.fillStyle = colours[(round + k) % colours.length];
+      if (u < 0.2) {
+        for (let j = 0; j < 5; j++) {
+          const rise = Math.max(0, u / 0.2 - j * 0.05);
+          x.globalAlpha = al * 0.8 * (1 - j / 5);
+          dot(x, cx, h + (cy - h) * (1 - (1 - rise) ** 2), w * 0.005);
+        }
+        continue;
+      }
+      const e = (u - 0.2) / 0.8,
+        R = w * (0.13 + 0.09 * fr(round * 0.29 + k * 0.53));
+      for (let i = 0; i < 26; i++) {
+        const angle = (i / 26) * 6.2832 + round,
+          reach = 0.55 + 0.45 * fr(i * 0.73 + round * 0.31);
+        for (let j = 0; j < 3; j++) {
+          const q = Math.max(0, e - j * 0.035),
+            d = R * reach * (1 - (1 - q) ** 3);
+          x.globalAlpha = al * (1 - e) ** 1.4 * (1 - j * 0.3);
+          dot(
+            x,
+            cx + Math.cos(angle) * d,
+            cy + Math.sin(angle) * d + q * q * h * 0.05,
+            w * 0.006 * (1 - j * 0.25),
+          );
+        }
+      }
+    }
+    x.restore();
+  }
+  function confetti(x: Ctx, w: number, h: number, T: number, al: number) {
+    const colours = ["#ffd24d", "#ff5d8f", "#5ad1ff", "#8aff9c", "#c79bff", "#fff3e6"];
+    for (let i = 0; i < 46; i++) {
+      const a = fr(i * 0.618 + 0.11),
+        u = fr(fr(i * 0.377) + T * (0.07 + a * 0.07)),
+        s = w * (0.008 + 0.008 * fr(i * 0.73));
+      x.save();
+      x.translate((a + 0.04 * Math.sin(T * 1.3 + i * 2)) * w, (u * 1.16 - 0.08) * h);
+      x.rotate(T * (1 + a) + i);
+      x.scale(1, 0.25 + 0.75 * Math.abs(Math.sin(T * 3 + i * 1.7)));
+      x.globalAlpha = al * 0.9 * sm(u * 8) * sm((1 - u) * 8);
+      x.fillStyle = colours[i % colours.length];
+      x.fillRect(-s, -s * 0.45, 2 * s, s * 0.9);
+      x.restore();
+    }
+  }
+  function stars(x: Ctx, w: number, h: number, T: number, al: number) {
+    x.fillStyle = "#fff6cf";
+    for (let i = 0; i < 38; i++) {
+      const s = w * (0.008 + 0.014 * fr(i * 0.73)),
+        cx = fr(i * 0.618 + 0.11) * w,
+        cy = fr(i * 0.377 + 0.2) * h;
+      x.globalAlpha = al * (0.1 + 0.9 * Math.sin(T * (0.9 + fr(i * 0.29)) + i * 1.9) ** 2);
+      x.beginPath();
+      for (let q = 0; q < 8; q++) {
+        const r = q % 2 ? s * 0.22 : s,
+          angle = (q / 8) * 6.2832;
+        x.lineTo(cx + Math.sin(angle) * r, cy - Math.cos(angle) * r);
+      }
+      x.fill();
+    }
+  }
   function air(x: Ctx, w: number, h: number, T: number, al: number) {
     if (o.fx === "none" || al <= 0) return;
+    if (o.fx === "fireworks" || o.fx === "confetti" || o.fx === "stars") {
+      x.save();
+      ({ fireworks, confetti, stars })[o.fx](x, w, h, T, al);
+      x.restore();
+      return;
+    }
     x.save();
     const n = o.fx === "sparks" ? 34 : 20;
     for (let i = 0; i < n; i++) {

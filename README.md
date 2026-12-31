@@ -1,6 +1,6 @@
 # dikhat
 
-Dilkhat rebuilds a photo out of “I love you” (or happy birthday, thank you, माँ) in many languages. Send the result as a gift link, or save it as a page, a video or a picture. Photos stay in the browser and are only uploaded when someone makes a gift link.
+Dilkhat rebuilds a photo out of “I love you” (or happy birthday, happy new year, thank you, माँ) in many languages. Send the result as a gift link, or save it as a page, a video or a picture. Photos stay in the browser and are only uploaded when someone makes a gift link.
 
 ## Run it
 

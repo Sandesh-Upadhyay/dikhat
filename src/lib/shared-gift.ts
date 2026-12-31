@@ -26,7 +26,7 @@ export interface CreatedLink {
 }
 
 const TONES: Tone[] = ["gold", "rose", "moon", "col"];
-const EFFECTS: Effect[] = ["petals", "hearts", "sparks", "none"];
+const EFFECTS: Effect[] = ["petals", "hearts", "sparks", "fireworks", "confetti", "stars", "none"];
 
 type Loose = Record<string, unknown>;
 const isObject = (v: unknown): v is Loose => typeof v === "object" && v !== null;

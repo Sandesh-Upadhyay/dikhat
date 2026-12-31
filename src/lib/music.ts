@@ -8,6 +8,7 @@ export const TUNE_LABELS: Record<TuneName, string> = {
   canon: "Canon in D",
   lullaby: "Lullaby",
   birthday: "Happy Birthday",
+  auld: "Auld Lang Syne",
 };
 
 export const isTune = (value: unknown): value is TuneName =>

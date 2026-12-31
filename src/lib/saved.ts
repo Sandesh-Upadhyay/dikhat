@@ -31,7 +31,7 @@ function write(key: string, value: unknown) {
 }
 
 const TONES: Tone[] = ["gold", "rose", "moon", "col"];
-const EFFECTS: Effect[] = ["petals", "hearts", "sparks", "none"];
+const EFFECTS: Effect[] = ["petals", "hearts", "sparks", "fireworks", "confetti", "stars", "none"];
 const LANGUAGES: Languages[] = ["all", "in", "own"];
 
 const text = (v: unknown, max: number) =>

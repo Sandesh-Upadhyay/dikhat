@@ -1,3 +1,6 @@
+import type { TuneName } from "./engine/tune";
+import type { Effect } from "./engine/types";
+
 interface OccasionInfo {
   name: string;
   /** Set dead centre, and typed out first. */
@@ -7,6 +10,9 @@ interface OccasionInfo {
   /** How many entries at the start of `words` are Indian languages or English. */
   indianCount: number;
   words: string[];
+  /** Effect and music offered with this occasion, in place of the usual ones. */
+  effect?: Effect;
+  music?: TuneName;
 }
 
 const INDIAN = [
@@ -75,7 +81,7 @@ const EVERY = [
   "Mi amas vin",
   "මම ඔයාට ආදරෙයි",
 ];
-export type Occasion = "love" | "bday" | "maa" | "papa" | "thx";
+export type Occasion = "love" | "bday" | "newyear" | "maa" | "papa" | "thx";
 
 export const OCCASIONS: Record<Occasion, OccasionInfo> = {
   love: {
@@ -135,6 +141,57 @@ export const OCCASIONS: Record<Occasion, OccasionInfo> = {
       "Maligayang kaarawan",
       "Penblwydd hapus",
     ],
+  },
+  newyear: {
+    name: "New Year",
+    first: "Happy New Year",
+    line1: "Every language is wishing you",
+    line2: "a year as lovely as you",
+    indianCount: 13,
+    words: [
+      "Happy New Year",
+      "नया साल मुबारक",
+      "শুভ নববর্ষ",
+      "नवीन वर्षाच्या शुभेच्छा",
+      "புத்தாண்டு வாழ்த்துகள்",
+      "నూతన సంవత్సర శుభాకాంక్షలు",
+      "ಹೊಸ ವರ್ಷದ ಶುಭಾಶಯಗಳು",
+      "പുതുവത്സരാശംസകൾ",
+      "નવા વર્ષની શુભેચ્છા",
+      "ਨਵਾਂ ਸਾਲ ਮੁਬਾਰਕ",
+      "ନୂଆ ବର୍ଷର ଶୁଭେଚ୍ଛା",
+      "نیا سال مبارک",
+      "नयाँ वर्षको शुभकामना",
+      "Feliz Año Nuevo",
+      "Bonne Année",
+      "Frohes Neues Jahr",
+      "Buon Anno",
+      "Feliz Ano Novo",
+      "Gelukkig Nieuwjaar",
+      "Gott Nytt År",
+      "Godt Nytår",
+      "Hyvää Uutta Vuotta",
+      "Szczęśliwego Nowego Roku",
+      "Šťastný Nový Rok",
+      "Boldog Új Évet",
+      "С Новым Годом",
+      "З Новим Роком",
+      "Καλή Χρονιά",
+      "Mutlu Yıllar",
+      "새해 복 많이 받으세요",
+      "新年快乐",
+      "あけましておめでとう",
+      "سنة جديدة سعيدة",
+      "สวัสดีปีใหม่",
+      "Chúc Mừng Năm Mới",
+      "Selamat Tahun Baru",
+      "Manigong Bagong Taon",
+      "שנה טובה",
+      "Heri ya Mwaka Mpya",
+      "La Mulți Ani",
+    ],
+    effect: "fireworks",
+    music: "auld",
   },
   maa: {
     name: "For Maa",
