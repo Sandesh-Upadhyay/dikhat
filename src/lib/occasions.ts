@@ -13,6 +13,8 @@ interface OccasionInfo {
   /** Effect and music offered with this occasion, in place of the usual ones. */
   effect?: Effect;
   music?: TuneName;
+  /** Add the year being welcomed after the greeting, as in "Happy New Year 2027". */
+  withYear?: boolean;
 }
 
 const INDIAN = [
@@ -192,6 +194,7 @@ export const OCCASIONS: Record<Occasion, OccasionInfo> = {
     ],
     effect: "fireworks",
     music: "auld",
+    withYear: true,
   },
   maa: {
     name: "For Maa",

@@ -51,8 +51,15 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const tidy = (s: string) => s.trim().replace(/\s+/g, " ");
 
+/** The year a New Year greeting welcomes: next year from July on, this year before that. */
+function yearToWelcome() {
+  const now = new Date();
+  return now.getFullYear() + (now.getMonth() >= 6 ? 1 : 0);
+}
+
 export function toGiftOptions(s: Settings): GiftOptions {
   const occasion = OCCASIONS[s.occasion];
+  const greeting = occasion.withYear ? `${occasion.first} ${yearToWelcome()}` : occasion.first;
   const own = s.ownWords.split(/[,\n]/).map(tidy).filter(Boolean);
   const onlyOwn = s.languages === "own" && own.length > 0;
 
@@ -62,6 +69,8 @@ export function toGiftOptions(s: Settings): GiftOptions {
   } else {
     words =
       s.languages === "in" ? occasion.words.slice(0, occasion.indianCount) : occasion.words.slice();
+    // Scatter the dated greeting through the picture as well.
+    if (occasion.withYear) words.unshift(greeting);
     if (s.languages !== "own" && own.length) {
       // Repeat their own words until they make up about a sixth of the picture.
       const times = Math.max(1, Math.ceil(words.length / 5 / own.length));
@@ -71,7 +80,7 @@ export function toGiftOptions(s: Settings): GiftOptions {
 
   return {
     words,
-    first: onlyOwn ? own[0] : occasion.first,
+    first: onlyOwn ? own[0] : greeting,
     l1: tidy(s.line1),
     l2: tidy(s.line2),
     note: tidy(s.note),
