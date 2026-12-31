@@ -57,9 +57,15 @@ function yearToWelcome() {
   return now.getFullYear() + (now.getMonth() >= 6 ? 1 : 0);
 }
 
+/** The words set at the centre of the picture, such as "Happy New Year 2027". */
+export function greetingFor(name: Occasion) {
+  const occasion = OCCASIONS[name];
+  return occasion.withYear ? `${occasion.first} ${yearToWelcome()}` : occasion.first;
+}
+
 export function toGiftOptions(s: Settings): GiftOptions {
   const occasion = OCCASIONS[s.occasion];
-  const greeting = occasion.withYear ? `${occasion.first} ${yearToWelcome()}` : occasion.first;
+  const greeting = greetingFor(s.occasion);
   const own = s.ownWords.split(/[,\n]/).map(tidy).filter(Boolean);
   const onlyOwn = s.languages === "own" && own.length > 0;
 

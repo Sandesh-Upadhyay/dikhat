@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Effect, Tone } from "@/lib/engine/types";
 import { OCCASIONS, type Occasion } from "@/lib/occasions";
-import type { Languages } from "@/lib/settings";
+import { greetingFor, type Languages } from "@/lib/settings";
 import { LINK_DAYS } from "@/lib/shared-gift";
 import { CropPreview } from "./crop-preview";
 import { LinkPanel } from "./link-panel";
@@ -66,7 +66,13 @@ export function Studio() {
       <main className="grid max-w-[760px] content-start gap-10 px-[clamp(16px,4vw,60px)] pt-[clamp(22px,4vw,54px)] pb-[60px]">
         <section className="grid gap-[18px]">
           <div className="font-display text-[27px] leading-none">Dilkhat</div>
-          <h1 className="text-[clamp(34px,4.3vw,52px)]">Their photo, written in “I love you”</h1>
+          <h1 className="text-[clamp(34px,4.3vw,52px)]">
+            {OCCASIONS[s.occasion].whose ?? "Their"} photo, written in “
+            <span lang={/^[\u0900-\u097f]/.test(greetingFor(s.occasion)) ? "hi" : undefined}>
+              {greetingFor(s.occasion)}
+            </span>
+            ”
+          </h1>
           <div className="flex flex-wrap items-center gap-3.5">
             <label className="relative cursor-pointer">
               <input

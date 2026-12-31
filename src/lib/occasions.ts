@@ -15,6 +15,8 @@ interface OccasionInfo {
   music?: TuneName;
   /** Add the year being welcomed after the greeting, as in "Happy New Year 2027". */
   withYear?: boolean;
+  /** Whose photo the page heading speaks of. "Their" when left out. */
+  whose?: "Her" | "His";
 }
 
 const INDIAN = [
@@ -199,6 +201,7 @@ export const OCCASIONS: Record<Occasion, OccasionInfo> = {
   maa: {
     name: "For Maa",
     first: "माँ",
+    whose: "Her",
     line1: "Every language has a word for home",
     line2: "mine has always been you",
     indianCount: 13,
@@ -246,6 +249,7 @@ export const OCCASIONS: Record<Occasion, OccasionInfo> = {
   papa: {
     name: "For Papa",
     first: "पापा",
+    whose: "His",
     line1: "Every language has a word for strength",
     line2: "mine has always been you",
     indianCount: 13,
