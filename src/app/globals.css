@@ -75,25 +75,3 @@
     transition: none !important;
   }
 }
-
-/* Striped airmail border around the footer letter. */
-@utility airmail {
-  background: repeating-linear-gradient(
-    -45deg,
-    #c51f42 0 16px,
-    #fff6ec 16px 32px,
-    #2a5fa8 32px 48px,
-    #fff6ec 48px 64px
-  );
-}
-
-/* Perforated postage-stamp edge. */
-@utility stamp {
-  --hole: 5px;
-  padding: calc(var(--hole) * 2);
-  mask:
-    radial-gradient(50% 50%, #0000 66%, #000 67%) round var(--hole) var(--hole) /
-      calc(var(--hole) * 2) calc(var(--hole) * 2),
-    linear-gradient(#000 0 0) 50% / calc(100% - 2 * var(--hole)) calc(100% - 2 * var(--hole))
-      no-repeat;
-}
